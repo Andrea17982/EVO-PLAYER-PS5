@@ -32,6 +32,7 @@ struct SignOptions
     std::uint64_t app_version = 0;
     std::uint64_t firmware_version = 0;
     std::uint64_t authority = kDeveloperAuthority;
+    std::uint64_t program_type = 1;
     Bytes auth_info;
 };
 

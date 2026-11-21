@@ -265,6 +265,11 @@ int                       evo_agc_runtime_mode_switch_pending(void);
  * left in SDR).
  */
 int                       evo_agc_runtime_set_hdr_output(int enable);
+/* Dev probe: one output-mode call (Ex = citroncore's route), logged. */
+int                       evo_agc_runtime_probe_output_mode(uint64_t mode, int ex);
+int                       evo_agc_runtime_probe_vo_cap(int op, uint64_t bits);
+int                       evo_agc_runtime_probe_output_mode_opts(uint64_t mode, int ex,
+                                                                 int opt_type, uint64_t opt_flags);
 int                       evo_agc_runtime_hdr_output_active(void);
 /* color_trc of the last video frame presented (16 = PQ, 18 = HLG, else SDR),
  * -1 before any - whatever its bit depth. What the loop uses to decide

@@ -1291,6 +1291,36 @@ int Application::run() {
             }
         }
         evo_usb_remote_poll();
+#ifdef EVO_NO_JAILBREAK
+        {
+            /* HDR/SDR experiment without the jailbreak: no remote, so the
+             * output-mode probes run by themselves (results in klog), 5 s
+             * apart from 15 s after start, then a soft close parks EVO so
+             * `evo-remote.sh close` is safe. */
+            static long long s_probe_t0 = 0;
+            static int s_probe_step = 0;
+            const long long t = now_ms();
+            if (!s_probe_t0) s_probe_t0 = t;
+            if (s_probe_step < 6 && t - s_probe_t0 >= 15000LL + 5000LL * s_probe_step) {
+                static const unsigned long long modes[] = {
+                    0xb0000080aULL,   /* SDR 4K 59.94 */
+                    0x1ULL,           /* back to default */
+                    0xb00000802ULL,   /* SDR 4K 23.976 */
+                    0x1ULL,
+                    0x2ULL,           /* 23.976, default range */
+                };
+                if (s_probe_step < 5) {
+                    evo_boot_log("nojb probe %d: mode %#llx", s_probe_step, modes[s_probe_step]);
+                    evo_agc_runtime_probe_output_mode(modes[s_probe_step], 1);
+                } else {
+                    evo_boot_log("nojb probe: done, soft close");
+                    requestSoftClose();
+                }
+                evo_boot_log_flush();
+                ++s_probe_step;
+            }
+        }
+#endif
         evo_webui_pump();   /* #101: the system browser, when a web UI is open */
         webui_playback_pump();
 

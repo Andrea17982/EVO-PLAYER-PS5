@@ -451,7 +451,7 @@ Bytes sign(std::span<const std::uint8_t> input, const SignOptions &options)
 
     copy_bytes(output, after_segments, std::span<const std::uint8_t>{elf}.first(elf_headers_size));
     write_u64(output, extended_at, options.authority);
-    write_u64(output, extended_at + 0x08, 1);
+    write_u64(output, extended_at + 0x08, options.program_type);
     write_u64(output, extended_at + 0x10, options.app_version);
     write_u64(output, extended_at + 0x18, options.firmware_version);
     write_u64(output, extended_at + kExtendedInfoSize, 3);

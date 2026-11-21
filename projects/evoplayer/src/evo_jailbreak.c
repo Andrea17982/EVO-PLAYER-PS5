@@ -36,6 +36,13 @@ int evo_jailbreak_is_open(void)
 
 static int drop_request(void)
 {
+#ifdef EVO_NO_JAILBREAK
+    /* HDR/SDR experiment (docs/planning/hdr-sdr-refresh-switching-notes.md):
+     * keep the launch identity; the daemon would rewrite authid and caps. */
+    static int said = 0;
+    if (!said) { said = 1; evo_bt("jailbreak: skipped (EVO_NO_JAILBREAK build)"); }
+    return 0;
+#endif
     int fd = open(JB_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) {
         evo_bt("jailbreak: open(%s) failed errno=%d", JB_FILE, errno);

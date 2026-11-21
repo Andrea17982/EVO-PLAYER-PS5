@@ -554,6 +554,7 @@ sample-install) do_sample_install "$@" ;;
 logq)   do_logq "$@" ;;
 seek)   [[ -n "${1:-}" ]] || die "usage: evo-remote.sh seek <sec|+sec|-sec>"; put_cmd "seek $1" ;;
 stop)   put_cmd "stop" ;;
+voex|voplain|voexo|vocap) [[ -n "${1:-}" ]] || die "usage: evo-remote.sh ${SUB} <hex mode> [hex flags] [type]  (dev probe, result in evo.log)"; put_cmd "${SUB} $*" ;;
 key)    [[ -n "${1:-}" ]] || die "usage: evo-remote.sh key <button>...  (e.g. cross, up, l1, l3)"
         if [[ "${1}" == --no-wait ]]; then shift; put_cmd "key $1"
         else evo_ui key "$@"; fi ;;

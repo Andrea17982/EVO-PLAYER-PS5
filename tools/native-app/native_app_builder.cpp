@@ -203,6 +203,8 @@ int self_command(std::span<char *> args)
             options.firmware_version = parse_integer(*value);
         if (const auto value = option(args, "--authority"))
             options.authority = parse_integer(*value);
+        if (const auto value = option(args, "--program-type"))
+            options.program_type = parse_integer(*value);
         if (const auto value = option(args, "--auth-info"))
             options.auth_info = parse_hex(*value);
         options.include_proc_param = has_flag(args, "--include-procparam-segment");

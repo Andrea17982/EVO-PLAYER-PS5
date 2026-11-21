@@ -163,10 +163,13 @@ if not re.fullmatch(r"\d{2}\.\d{2}", v.get("masterVersion","")):          raise 
 s = v.get("downloadDataSize")
 if isinstance(s, bool) or not isinstance(s, int) or s <= 0:
     raise SystemExit("downloadDataSize must be a positive integer (so /download0 is writable)")
-if (v.get("applicationCategoryType"), v.get("contentBadgeType")) != (0, 1):
+import os
+if os.environ.get("EVO_PARAM_CATEGORY_ANY") != "1" and \
+        (v.get("applicationCategoryType"), v.get("contentBadgeType")) != (0, 1):
     raise SystemExit("expected a game module: applicationCategoryType 0, contentBadgeType 1")
 intents = v.get("gameIntent", {}).get("permittedIntents", [])
-if not any(i.get("intentType") == "launchActivity" for i in intents):
+if os.environ.get("EVO_PARAM_CATEGORY_ANY") != "1" and \
+        not any(i.get("intentType") == "launchActivity" for i in intents):
     raise SystemExit("game param.json must permit the launchActivity intent")
 # Flexible pool: the kernel default is 448 MiB; the console accepts 2 MiB..1 GiB
 # here, and the extra comes out of direct memory (docs/hardware/memory-budget.md).
@@ -321,6 +324,9 @@ else
     # default so a release eboot never touches the user's USB stick per frame.
     # The diagnostic log (/mnt/usb0/evo.log) is written by every build.
     (( USB_REMOTE )) && APP_DEFS+=" -DEVO_USB_REMOTE=1"
+    # Experiment hook: EVO_NO_JAILBREAK=1 skips the jailbreak request and runs
+    # the self-driven output-mode probes (HDR/SDR switching notes).
+    [[ "${EVO_NO_JAILBREAK:-0}" == "1" ]] && APP_DEFS+=" -DEVO_NO_JAILBREAK=1"
     # --breadcrumbs (#51): bring back the on-screen boot-trace notification
     # popups (evo_bt / evo_boot_log). Off by default - klog
     # (tools/klog.sh) carries the same lines unconditionally in the app
@@ -669,8 +675,12 @@ fi
 
 rm -rf -- "${APPDIR}"
 mkdir -p "${APPDIR}/sce_sys" "${APPDIR}/sce_module"
+# EVO_SELF_AUTHORITY / EVO_SELF_PTYPE: experiment hooks for the eboot's
+# extended info (default: the tool's developer authority, program type 1).
 "${TOOL}" self --sign --in "${BUILD}/eboot.elf" --out "${APPDIR}/eboot.bin" \
-    --magic "${FSELF_MAGIC}"
+    --magic "${FSELF_MAGIC}" \
+    ${EVO_SELF_AUTHORITY:+--authority "${EVO_SELF_AUTHORITY}"} \
+    ${EVO_SELF_PTYPE:+--program-type "${EVO_SELF_PTYPE}"}
 
 # ---------------------------------------------------------------------------
 # 9. Assemble the deployment folder.

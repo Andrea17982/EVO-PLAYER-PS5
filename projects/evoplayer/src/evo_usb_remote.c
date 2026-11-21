@@ -18,6 +18,7 @@
 #include "evo_rmlui_devstate.h"
 #include "evo_keyboard.h"
 #include "evo_error.h"
+#include "evo_agc_runtime.h"
 
 #ifdef EVO_HAVE_BUILD_ID
 #include "evo_build_id.h"
@@ -108,6 +109,28 @@ static void run_command(const char *line)
     evo_url_sanitize(buf, safe_buf, sizeof(safe_buf));
     pp_stage_bc("REMOTE_CMD", safe_buf);
 
+    /* Dev probe: one VideoOut output-mode call (hex mode), result in evo.log. */
+    if (strncmp(buf, "vocap ", 6) == 0) {   /* vocap <op> <hex bits> */
+        char *p = buf + 6;
+        const long op = strtol(p, &p, 10);
+        evo_agc_runtime_probe_vo_cap((int)op, strtoull(p, &p, 16));
+        return;
+    }
+    if (strncmp(buf, "voexo ", 6) == 0) {   /* voexo <mode> [flags=b] [type=0] */
+        char *p = buf + 6;
+        const uint64_t mode = strtoull(p, &p, 16);
+        uint64_t flags = 0xb;
+        long type = 0;
+        if (*p) flags = strtoull(p, &p, 16);
+        if (*p) type = strtol(p, &p, 10);
+        evo_agc_runtime_probe_output_mode_opts(mode, 1, (int)type, flags);
+        return;
+    }
+    if (strncmp(buf, "voex ", 5) == 0 || strncmp(buf, "voplain ", 8) == 0) {
+        const int ex = buf[2] == 'e';
+        evo_agc_runtime_probe_output_mode(strtoull(buf + (ex ? 5 : 8), NULL, 16), ex);
+        return;
+    }
     if (strncmp(buf, "image ", 6) == 0) {
         evo_remote_open_image(buf + 6);
         return;

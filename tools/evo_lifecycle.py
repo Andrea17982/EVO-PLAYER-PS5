@@ -118,6 +118,10 @@ def slot(text):
     s, r = text.rfind(STARTED), text.rfind(RELEASED)
     if s < 0:
         return "FREE" if r >= 0 else "UNKNOWN"
+    # A ShadowMount startup banner after the last start is a reboot: whatever
+    # ran before it (only in the rotated .1) holds no slot any more.
+    if max(text.rfind(b) for b in BOOT_BANNERS) > s:
+        return "FREE"
     return "FREE" if r > s else "RESIDENT"
 
 
@@ -147,8 +151,11 @@ def foreign(text):
     meets the PS5's "close the other app?" dialog (or "Can't start"), which no
     script can answer. Only titles ShadowMount mounted are seen."""
     running = []
-    for m in re.finditer(r"\[GAME\] started: (\S+)|runtime layers released: (\S+)", text):
-        started, released = m.group(1), m.group(2)
+    # Installed titles (YouTube...) get no "layers released": their end is
+    # "[GAME] finalizing stopped application: <TID> pid=..".
+    for m in re.finditer(r"\[GAME\] started: (\S+)|runtime layers released: (\S+)"
+                         r"|finalizing stopped application: (\S+)", text):
+        started, released = m.group(1), m.group(2) or m.group(3)
         if started and started != TID and started not in running:
             running.append(started)
         elif released in running:

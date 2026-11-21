@@ -156,6 +156,8 @@ int32_t sceVideoOutConfigureOutput(int32_t handle, uint64_t mode,
                                    const void *options, const void *reserved0, uint64_t reserved1);
 int32_t sceVideoOutIsOutputSupported(int32_t handle, uint64_t mode,
                                      const void *options, const void *reserved0, uint64_t reserved1);
+int32_t sceVideoOutConfigureOutputEx(int32_t handle, uint64_t mode,
+                                     const void *options, const void *reserved0, uint64_t reserved1);
 
 /*
  * sceVideoOutConfigureOutput modes per evo_vo_rate. libSceVideoOut's parser
@@ -2875,6 +2877,144 @@ int evo_agc_runtime_set_hdr_output(int enable)
     return 0;
 }
 
+/*
+ * Dev probe (evo-remote `voex <mode>` / `voplain <mode>`): one output-mode
+ * call exactly as citroncore makes it - ConfigureOutputEx(handle, mode, NULL,
+ * NULL, 0) - then the output status for 2 s while the TV re-locks. Called
+ * between frames from the USB remote poll. Full modes: 0xb.. SDR, 0xc.. HDR,
+ * 0x400 2K / 0x800 4K, low byte the rate (docs/hardware/refresh-rate-modes.md).
+ */
+/*
+ * Dev probe (evo-remote `vocap <op> <hex bits>`): the unnamed libSceVideoOut
+ * export Jl91AhxKc0w(handle, op 0 = set / 1 = clear, bits). On FW 13.60 it
+ * sits at +0x6560 and sceVideoOutOpen at +0x10940 (decrypted module,
+ * output/re/). Bit 0x80 is the capability ConfigureOutputEx's option flags
+ * need (docs/hardware/refresh-rate-modes.md). Called by address: the base must
+ * be 16 KB aligned or the offsets are not this firmware's, and nothing runs.
+ */
+int sceKernelDlsym(int moduleHandle, const char *symbol, void **addrOut);
+int sceKernelLoadStartModule(const char *name, size_t argc, const void *argv,
+                             unsigned int flags, void *opt, int *res);
+
+static void *vo_stub_target(const void *fn)
+{
+    /* 2026-11-08: reading this stub crashed EVO (execute-only code). Kept
+     * off; the base must come from dlsym. */
+    (void)fn;
+    return NULL;
+    const uint8_t *stub = (const uint8_t *)fn;
+    if (stub[0] != 0xff || stub[1] != 0x25) {
+        evo_boot_log("vocap: stub=%p bytes %02x %02x - not a jmp [rip]", fn, stub[0], stub[1]);
+        return NULL;
+    }
+    int32_t rel;
+    memcpy(&rel, stub + 2, 4);
+    return *(void *const *)(stub + 6 + rel);
+}
+
+int evo_agc_runtime_probe_vo_cap(int op, uint64_t bits)
+{
+    if (!g_agc_dev.initialized || g_agc_dev.video_handle < 0 || g_agc_dev.frame_active) {
+        evo_boot_log("vocap: skipped init=%d handle=%d frame_active=%d", g_agc_dev.initialized,
+                     g_agc_dev.video_handle, g_agc_dev.frame_active);
+        evo_boot_log_flush();
+        return -1;
+    }
+    /* Never read code bytes here: PS5 user code is execute-only, and the
+     * earlier GOT-stub read is the likely cause of the silent crash. The base
+     * comes from named exports that must agree (offsets from the decrypted
+     * 13.60 module: Open 0x10940, ConfigureOutputEx 0x16ba0,
+     * GetOutputStatus 0x121b0). */
+    evo_boot_log("vocap: start op=%d bits=%#llx", op, (unsigned long long)bits);
+    evo_boot_log_flush();
+    int res = 0;
+    const int mod = sceKernelLoadStartModule("libSceVideoOut.sprx", 0, NULL, 0, NULL, &res);
+    evo_boot_log("vocap: module=%#x res=%#x", (unsigned)mod, (unsigned)res);
+    evo_boot_log_flush();
+    /* dlsym (names and NIDs) returns 0x80020003 from the app module; EVO's own
+     * import stubs (`jmp [rip+rel32]`, readable, a 2026-11-07 run used this)
+     * give the resolved addresses instead. */
+    void *ex_fn = vo_stub_target((const void *)(uintptr_t)&sceVideoOutConfigureOutputEx);
+    void *st_fn = vo_stub_target((const void *)(uintptr_t)&sceVideoOutGetOutputStatus);
+    void *op_fn = vo_stub_target((const void *)(uintptr_t)&sceVideoOutOpen);
+    const int d1 = ex_fn ? 0 : -1, d2 = st_fn ? 0 : -1, d3 = op_fn ? 0 : -1;
+    const uintptr_t b1 = (uintptr_t)ex_fn - 0x16ba0u;
+    const uintptr_t b2 = (uintptr_t)st_fn - 0x121b0u;
+    const uintptr_t b3 = (uintptr_t)op_fn - 0x10940u;
+    evo_boot_log("vocap: dlsym rc=%#x/%#x/%#x ex=%p st=%p open=%p bases %#llx %#llx %#llx",
+                 (unsigned)d1, (unsigned)d2, (unsigned)d3, ex_fn, st_fn, op_fn,
+                 (unsigned long long)b1, (unsigned long long)b2, (unsigned long long)b3);
+    const uintptr_t base = b1;
+    if (d1 != 0 || d2 != 0 || !ex_fn || !st_fn || b1 != b2 || (d3 == 0 && op_fn && b3 != b1) ||
+        (base & 0x3fffu) != 0) {
+        evo_boot_log("vocap: exports disagree or base not 16 KB aligned - not calling");
+        evo_boot_log_flush();
+        return -1;
+    }
+    typedef int32_t (*cap_fn_t)(int32_t, int32_t, uint64_t);
+    const cap_fn_t cap = (cap_fn_t)(base + 0x6560u);
+    agc_wait_gpu_idle(200);
+    evo_boot_log_flush();
+    const int32_t rc = cap(g_agc_dev.video_handle, op, bits);
+    evo_boot_log("vocap: Jl91AhxKc0w(handle, %d, %#llx) rc=0x%08x", op,
+                 (unsigned long long)bits, (unsigned)rc);
+    evo_boot_log_flush();
+    return rc;
+}
+
+int evo_agc_runtime_probe_output_mode(uint64_t mode, int ex)
+{
+    return evo_agc_runtime_probe_output_mode_opts(mode, ex, -1, 0);
+}
+
+/*
+ * opt_type >= 0: pass an options block the way UHDBdPlayerCore does it
+ * (0x18c5ba..0x18c604): InitializeOutputOptions (64 zero bytes, byte 2 =
+ * 0xff), SetContentType(type) -> byte 2, the flag setter yoK0AjkkBkI ORs
+ * into the qword at +8 (the player passes 0xb), then ConfigureOutputEx(1)
+ * back to default and ConfigureOutputEx(mode). Written inline: the setters
+ * are those three stores (libSceVideoOut 0x16300 / 0x16540 / 0x16610).
+ */
+int evo_agc_runtime_probe_output_mode_opts(uint64_t mode, int ex, int opt_type, uint64_t opt_flags)
+{
+    if (!g_agc_dev.initialized || g_agc_dev.video_handle < 0 || g_agc_dev.frame_active)
+        return -1;
+    agc_wait_gpu_idle(200);
+    uint8_t opts[64];
+    memset(opts, 0, sizeof opts);
+    opts[2] = 0xff;
+    const void *popt = NULL;
+    if (opt_type >= 0) {
+        opts[2] = (uint8_t)opt_type;
+        uint64_t f;
+        memcpy(&f, opts + 8, 8);
+        f |= opt_flags;
+        memcpy(opts + 8, &f, 8);
+        popt = opts;
+        const int32_t r1 = sceVideoOutConfigureOutputEx(g_agc_dev.video_handle, 1, popt, NULL, 0);
+        evo_boot_log("voprobe: opts type=%d flags=%#llx Ex(1) rc=0x%08x",
+                     opt_type, (unsigned long long)opt_flags, (unsigned)r1);
+    }
+    const int32_t sup = sceVideoOutIsOutputSupported(g_agc_dev.video_handle, mode, NULL, NULL, 0);
+    const int32_t rc = ex
+        ? sceVideoOutConfigureOutputEx(g_agc_dev.video_handle, mode, popt, NULL, 0)
+        : sceVideoOutConfigureOutput(g_agc_dev.video_handle, mode, popt, NULL, 0);
+    evo_boot_log("voprobe: mode=%#llx IsOutputSupported=0x%08x ConfigureOutput%s%s rc=0x%08x",
+                 (unsigned long long)mode, (unsigned)sup, ex ? "Ex" : "", popt ? "+opts" : "",
+                 (unsigned)rc);
+    for (int i = 0; i < 4; ++i) {
+        evo_vo_output_status vout;
+        memset(&vout, 0, sizeof(vout));
+        const int32_t vorc = sceVideoOutGetOutputStatus(g_agc_dev.video_handle, &vout);
+        evo_boot_log("voprobe: +%d ms status rc=%d dynamic_range=%u refresh=%llu res=%u flags=%#llx",
+                     i * 500, vorc, vout.dynamic_range, (unsigned long long)vout.refresh_rate,
+                     vout.resolution, (unsigned long long)vout.flags);
+        sceKernelUsleep(500000);
+    }
+    evo_boot_log_flush();
+    return rc;
+}
+
 int evo_agc_runtime_hdr_output_active(void)
 {
     return g_agc_dev.initialized ? g_agc_dev.is_hdr : 0;
@@ -3586,7 +3726,7 @@ static int agc_upscale_plan(uint32_t src_w, uint32_t src_h, int ten_bit,
     if (y1 > g_agc_dev.height) y1 = g_agc_dev.height;
 
     if (mode != EVO_AGC_UPSCALE_OFF) {
-        if (ten_bit)
+        if (ten_bit)   /* caller passes the PQ/HLG flag here */
             reason = "HDR source";
         else if (ratio <= 1.05f)
             reason = "source >= output";
@@ -4473,8 +4613,10 @@ int evo_agc_blit_yuv(const uint8_t *y,  int y_pitch,
     const int interp_active = agc_motion_smoothing_plan(src_w, src_h, ten_bit || hdr_src, sx, sy, &interp_plan);
 
     agc_up_plan_t up_plan;
-    /* the upscalers are SDR-only: off for any HDR source, 8-bit ones too */
-    const int upscale = agc_upscale_plan(src_w, src_h, ten_bit || hdr_src, sx, sy, &up_plan);
+    /* The upscalers are SDR-only: off for a PQ/HLG source, 8-bit ones too.
+     * 10-bit SDR (Hi10P anime) is fine: the P010 SDR pipeline draws it into
+     * the same 8-bit RGB L0 the upscaler reads. */
+    const int upscale = agc_upscale_plan(src_w, src_h, hdr_src, sx, sy, &up_plan);
 
     if (interp_active && pts_us == g_agc_dev.interp.pts_b && g_agc_dev.interp.have_b) {
         /* Resident frames Frame A and Frame B are already in GPU memory.
