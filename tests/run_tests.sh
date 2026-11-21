@@ -95,6 +95,7 @@ SRCS=(
     "${REPO_ROOT}/tests/test_web_url.cpp"
     "${EVO}/src/evo_web_url.c"
     "${REPO_ROOT}/tests/test_hdr10plus.cpp"
+    "${REPO_ROOT}/tests/test_dovi_fel.cpp"
     "${MEDIA}/src/evo_hdr10plus.c"
     "${REPO_ROOT}/tests/test_cast_dial.cpp"
     "${EVO}/src/evo_cast_receiver.c"

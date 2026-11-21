@@ -148,6 +148,13 @@ roll-off on max(R,G,B), one gain for all three channels so hue survives:
   an RPU and HDR10+ uses the RPU. Host-tested on built payloads only
   (`tests/test_hdr10plus.cpp`); not yet seen on a console or checked against a
   real HDR10+ file (2026-11-16).
+- **Dolby Vision Profile 7 FEL: groundwork only** (written 2026-11-20, host
+  tested, **not applied and not seen on a console**). `evo_dovi_fel.c` holds the
+  enhancement layer's inverse quantisation (ETSI GS CCM 001 linear dead zone,
+  pinned to the integer form by `tests/test_dovi_fel.cpp`) and the split of the
+  NAL 63 units into a plain HEVC access unit. Applying it still needs a second
+  HEVC decode in step with the base layer and a shader stage; until then FEL
+  discs play their HDR10 base layer plus RPU, as MEL discs do.
 - **HDR10, static.** No RPU and no HDR10+ scene peak yet: the film's MaxCLL, else its mastering peak (the
   smaller when both are there), read at open
   (`evo_agc_runtime_set_hdr_static_peak`).
