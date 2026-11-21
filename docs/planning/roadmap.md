@@ -15,6 +15,18 @@ The v0.8.0 to v1.1.0 milestones are all closed. v0.11.0 still lists four issues 
 are `priority: medium` and `priority: low`; `hw-verify-pending` marks code that is in but
 not yet seen on a console.
 
+## In the local v0.14.0 build (open pull requests, not merged upstream)
+
+`local/0.14-integration` merges the open pull requests #245, #249, #250, #254, #256-#265
+and #268: one package for PS5 and PS5 Pro with the Pro detected from its memory pool
+(#268, Pro-tested; base PS5 untested), 10-bit and HDR upscaling (#258), upscaling on Sharp
+by default (#262, part of #211), dither and left-sited chroma (#259), HDR10+ scene peaks
+(#254), the AVI freeze fix (#255), Rename server (#226) and Add Server step numbers (#228),
+the audio delay on the OSD (part of #151), visible display failures (#198), FSRCNNX pipes
+not yet drawn (#123), Profile 7 FEL groundwork, persistence host tests (part of #211), and
+the Dolby Vision output and HDR/SDR switching research (#244). AI Maximum measured on the
+Pro: about 4.0 ms per frame, 720p to 4K. See [../../CHANGELOG.md](../../CHANGELOG.md).
+
 ## Landed in v0.13.6
 
 Playback stutter fixes (zero I/O on render thread, background remote worker, no periodic USB

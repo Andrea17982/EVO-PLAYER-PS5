@@ -14,7 +14,17 @@ Plays video from USB drives (exFAT, FAT32 and read-only NTFS), internal storage,
 
 ---
 
-## What's New in v0.13.7
+## What's New in v0.14.0 (local build)
+
+- **One app for PS5 and PS5 Pro:** a single package. On a Pro it gets about 1.2 GiB more video memory, Settings shows **PS5 PRO**, and the AI upscaler's Auto mode uses the larger network.
+- **10-bit and HDR videos are upscaled too**, anime encodes included. Upscaling starts on **Sharp** on a new install.
+- **HDR10+ per scene:** HDR PEAK fits each scene, as for Dolby Vision. Smoother 10-bit gradients and correctly placed colour.
+- **DivX / MPEG-4 AVI files** no longer freeze on the first frame.
+- **Rename a server**, step numbers in **Add Server**, your **audio delay** shown in the player, and a clear message if the display cannot start.
+
+Full notes: [CHANGELOG.md](CHANGELOG.md).
+
+### Highlights from v0.13.7
 
 - **Cast from the YouTube app:** EVO shows up as a cast target on Android and iOS, no sign-in. The whole video plays in EVO's own player, up to 1080p60, with a loading toast while it starts. Settings → Network → **Cast to EVO Player**.
 - **Play a YouTube link, whole video:** paste a link in Settings → Interface & Storage → **Play a YouTube link**, or on the phone page.

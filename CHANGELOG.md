@@ -5,6 +5,42 @@ into the GitHub release notes, so keep the headings in the form `## 0.1.0`.
 
 ---
 
+## 0.14.0
+
+![](https://img.shields.io/badge/Release-v0.14.0-blueviolet?style=flat-square) ![](https://img.shields.io/badge/Build-local%2C%20not%20released-lightgrey?style=flat-square) ![](https://img.shields.io/badge/Firmware-13.60%20and%20below-blue?style=flat-square)
+
+**One app for PS5 and PS5 Pro, upscaling for 10-bit and HDR video, and HDR10+ per scene.** There is now a single package: on a PS5 Pro it gets the larger memory mode and EVO knows it is on a Pro, so the AI upscaler picks its larger network by itself. 10-bit and HDR videos, most anime encodes among them, are upscaled too.
+
+> This is a local build that collects the open pull requests #245, #249, #250, #254, #256-#265 and #268. It is not an official release.
+
+Download **`PPSA99039.ffpfsc`** and deploy it with ShadowMountPlus, then launch EVO from the Games row. The same file works on a PS5 and a PS5 Pro.
+
+### ![](https://img.shields.io/badge/VIDEO-0070d1?style=flat-square) Video
+
+- ![](https://img.shields.io/badge/NEW-007acc?style=flat-square) **One app for PS5 and PS5 Pro (#268).** No more separate `-pro` package. On a Pro the app gets about 1.2 GiB more video memory, Settings → System & Diagnostics shows **PS5 PRO** and the memory mode, and **AI NETWORK = Auto** uses the Large network. Releases keep a `-pro` copy of the same file so older Pro installs still update. Not yet tried on a base PS5.
+- ![](https://img.shields.io/badge/NEW-007acc?style=flat-square) **10-bit and HDR sources are upscaled (#258).** The upscaler used to switch off for any 10-bit picture ("UPSCALE OFF · 10-BIT"); it now runs on them with half-float surfaces.
+- ![](https://img.shields.io/badge/IMPROVED-ff8c00?style=flat-square) **Upscaling starts on Sharp** on a new install (#111). A saved choice, Off included, is kept.
+- ![](https://img.shields.io/badge/IMPROVED-ff8c00?style=flat-square) **Smoother gradients and sharper colour edges (#259):** 10-bit sources are dithered on the way to the screen, and 4:2:0 colour is sampled where it actually sits.
+- ![](https://img.shields.io/badge/NEW-007acc?style=flat-square) **HDR10+ per scene (#254).** The PS5 cannot send HDR10+, so EVO reads each scene's peak and HDR PEAK maps it shot by shot, as it already does for Dolby Vision.
+- ![](https://img.shields.io/badge/FIXED-4caf50?style=flat-square) **DivX / MPEG-4 AVI files play (#255).** They froze on the first frame because their packets carry only a decode timestamp.
+
+### ![](https://img.shields.io/badge/PLAYER-7c4dff?style=flat-square) Player and interface
+
+- ![](https://img.shields.io/badge/NEW-007acc?style=flat-square) **Your audio delay shows in the player (#151):** "Audio: English 5.1 - Delay +150 ms" when Settings → Audio → AUDIO DELAY is not 0.
+- ![](https://img.shields.io/badge/NEW-007acc?style=flat-square) **Rename a server** from its options menu (#226).
+- ![](https://img.shields.io/badge/IMPROVED-ff8c00?style=flat-square) **Add Server** shows "STEP n OF m" and an icon that fits each step (#228).
+- ![](https://img.shields.io/badge/IMPROVED-ff8c00?style=flat-square) **CONSOLE and MEMORY** in Settings show what EVO detected.
+- ![](https://img.shields.io/badge/FIXED-4caf50?style=flat-square) **A display that cannot start says so (#198):** a line in `evo.log` and a system notification, instead of a silent black screen.
+
+### ![](https://img.shields.io/badge/UNDER%20THE%20HOOD-555555?style=flat-square) Under the hood
+
+- **FSRCNNX x2 (#123, #257)** is in the tree as generated GPU pipes, checked on the host. The player does not draw with it yet.
+- **Dolby Vision Profile 7 FEL groundwork (#256):** the enhancement layer is parsed and its maths tested; FEL discs still play base layer plus RPU.
+- **Host tests** for the data folder and the Recent / Favorites stores (#264).
+- **Research notes:** why the PS5 cannot output Dolby Vision ([docs/hardware/dolby-vision-output.md](docs/hardware/dolby-vision-output.md)) and per-video HDR/SDR and 24p switching ([docs/hardware/hdr-sdr-switching.md](docs/hardware/hdr-sdr-switching.md)).
+
+---
+
 ## 0.13.7
 
 ![](https://img.shields.io/badge/Release-v0.13.7-blueviolet?style=flat-square) ![](https://img.shields.io/badge/PS5%20Hardware-Verified-0070d1?style=flat-square&logo=playstation&logoColor=white) ![](https://img.shields.io/badge/Firmware-13.60%20and%20below-blue?style=flat-square)
