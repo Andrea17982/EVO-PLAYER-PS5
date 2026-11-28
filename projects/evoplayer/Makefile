@@ -126,6 +126,7 @@ MEDIA_SRCS := \
     media/src/evo_vdec_ffmpeg.c \
     media/src/evo_dovi.c \
     media/src/evo_hdr10plus.c \
+    media/src/evo_deint.c \
     media/src/evo_adec_native.c \
     media/src/evo_vdec_native.c \
     media/src/evo_hevc_au.c \
