@@ -2274,6 +2274,7 @@ int Application::run() {
                         upscaler = m_playbackController ? m_playbackController->getAutoUpscaler() : Upscaler::Sharp;
                     evo_agc_upscale_set_mode(static_cast<int>(upscaler));
                     evo_agc_upscale_set_network(static_cast<int>(m_settingsService->getAiNetwork()));
+                    evo_agc_upscale_set_restore(m_settingsService->isAiRestoreEnabled() ? 1 : 0);
                 }
                 const int up_capped = evo_agc_upscale_take_downgrade();
                 if (up_capped >= 0)

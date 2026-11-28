@@ -2,6 +2,21 @@
 #ifndef EVO_AGC_PIPES_H
 #define EVO_AGC_PIPES_H
 
+#include "upscale_rst_final_pipe.h"
+#include "upscale_rst_m_acc0_pipe.h"
+#include "upscale_rst_m_acc1_pipe.h"
+#include "upscale_rst_m_acc2_pipe.h"
+#include "upscale_rst_m_acc3_pipe.h"
+#include "upscale_rst_m_acc4_pipe.h"
+#include "upscale_rst_m_acc5_pipe.h"
+#include "upscale_rst_m_acc6_pipe.h"
+#include "upscale_rst_m_conv0_pipe.h"
+#include "upscale_rst_m_conv1_pipe.h"
+#include "upscale_rst_m_conv2_pipe.h"
+#include "upscale_rst_m_conv3_pipe.h"
+#include "upscale_rst_m_conv4_pipe.h"
+#include "upscale_rst_m_conv5_pipe.h"
+#include "upscale_rst_m_conv6_pipe.h"
 #include "video_yuv_nv12_pipe.h"
 #include "video_yuv_nv12_709_pipe.h"
 #include "video_yuv_nv12_hdr_pipe.h"

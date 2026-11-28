@@ -332,7 +332,7 @@ bool SettingsService::saveSettings() {
     }
 
     std::fprintf(file,
-        "%d\n%d\n%d\n%d\n%d\n%d\n%s\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n",
+        "%d\n%d\n%d\n%d\n%d\n%d\n%s\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n",
         0, // legacy dummy profile
         m_resumePlaybackEnabled ? 1 : 0,
         static_cast<int>(m_defaultViewMode),
@@ -386,7 +386,8 @@ bool SettingsService::saveSettings() {
         m_homeRecent ? 1 : 0,                // line 51
         m_homeShortcut[0],                   // line 52
         m_homeShortcut[1],                    // line 53
-        static_cast<int>(m_deband)           // line 54 (experimental: debanding)
+        static_cast<int>(m_deband),           // line 54 (experimental: debanding)
+        m_aiRestoreEnabled ? 1 : 0           // line 55 (AI RESTORE: Anime4K Restore before the AI upscaler)
     );
 
     if (std::fclose(file) != 0)
@@ -458,8 +459,10 @@ bool SettingsService::loadSettings() {
 
     int rawDeband = 0;
 
+    int rawAiRestore = 0;
+
     int readCount = std::fscanf(file,
-        "%d\n%d\n%d\n%d\n%d\n%d\n%127[^\n]\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d",
+        "%d\n%d\n%d\n%d\n%d\n%d\n%127[^\n]\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d",
         &rawProfile,
         &rawResume,
         &rawViewMode,
@@ -513,7 +516,8 @@ bool SettingsService::loadSettings() {
         &rawHomeRecent,
         &rawShortcut1,
         &rawShortcut2,
-        &rawDeband
+        &rawDeband,
+        &rawAiRestore
     );
 
     std::fclose(file);
@@ -633,6 +637,7 @@ bool SettingsService::loadSettings() {
     setHomeShortcut(0, rawShortcut1);
     setHomeShortcut(1, rawShortcut2);
     if (readCount >= 54 && rawDeband >= 0 && rawDeband <= 2) m_deband = static_cast<Deband>(rawDeband);
+    if (readCount >= 55) m_aiRestoreEnabled = (rawAiRestore != 0);
 
     /* #233: Deep Blacks, Motion Smoothing and Match Video Rate moved to
      * Experimental, where everything starts off. A file from before that

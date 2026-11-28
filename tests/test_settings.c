@@ -150,6 +150,8 @@ extern "C" void test_settings_save_load_roundtrip(void)
     svc1.setHomeShortcut(1, evo::kShortcutFirstProvider);
     svc1.setUpscaler(evo::Upscaler::Off);  // not the default (Sharp): a saved Off must survive (#111)
     svc1.setAiNetwork(evo::AiNetwork::Standard);
+    TEST_ASSERT(!svc1.isAiRestoreEnabled(), "Initial AiRestore default must be off");
+    svc1.setAiRestoreEnabled(true);
     svc1.setRefreshRateMode(evo::RefreshRateMode::Always);
     svc1.setHdrOutputMode(evo::HdrOutputMode::Off);
     svc1.setSecondarySubtitlePosition(1);
@@ -211,6 +213,7 @@ extern "C" void test_settings_save_load_roundtrip(void)
     TEST_ASSERT(svc1.saveSettings(), "Save AUTO upscaling");
     TEST_ASSERT(svc2.loadSettings() && svc2.getUpscaler() == evo::Upscaler::Auto, "AUTO upscaling round-trip");
     TEST_ASSERT(svc2.getAiNetwork() == evo::AiNetwork::Standard, "AiNetwork round-trip mismatch");
+    TEST_ASSERT(svc2.isAiRestoreEnabled(), "AiRestore round-trip mismatch (line 48)");
     TEST_ASSERT(svc2.getRefreshRateMode() == evo::RefreshRateMode::Always, "RefreshRateMode round-trip mismatch");
     TEST_ASSERT(svc2.getHdrOutputMode() == evo::HdrOutputMode::Off, "HdrOutputMode round-trip mismatch");
     TEST_ASSERT(svc2.getSecondarySubtitlePosition() == 1, "SecondarySubtitlePosition round-trip mismatch");
@@ -492,6 +495,7 @@ extern "C" void test_settings_legacy_compat(void)
     TEST_ASSERT(svc45.getDeband() == evo::Deband::Off, "Missing 49th line must keep Deband Off");
     TEST_ASSERT(svc45.getSecondarySubtitleSize() == 1, "Missing 46th line must keep default MEDIUM (1)");
     TEST_ASSERT(svc45.getSecondarySubtitleBackground() == 0, "Missing 47th line must keep default BOX (0)");
+    TEST_ASSERT(!svc45.isAiRestoreEnabled(), "Missing 48th line must keep AI RESTORE off");
 
     TEST_PASS();
 }
