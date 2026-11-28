@@ -149,7 +149,7 @@ extern "C" void test_settings_save_load_roundtrip(void)
     svc1.setHomeShortcut(0, evo::kShortcutNone);
     svc1.setHomeShortcut(1, evo::kShortcutFirstProvider);
     svc1.setUpscaler(evo::Upscaler::Off);  // not the default (Sharp): a saved Off must survive (#111)
-    svc1.setAiNetwork(evo::AiNetwork::Standard);
+    svc1.setAiNetwork(evo::AiNetwork::MaximumPlus);
     TEST_ASSERT(!svc1.isAiRestoreEnabled(), "Initial AiRestore default must be off");
     svc1.setAiRestoreEnabled(true);
     svc1.setRefreshRateMode(evo::RefreshRateMode::Always);
@@ -212,7 +212,7 @@ extern "C" void test_settings_save_load_roundtrip(void)
     svc1.setUpscaler(evo::Upscaler::Auto);
     TEST_ASSERT(svc1.saveSettings(), "Save AUTO upscaling");
     TEST_ASSERT(svc2.loadSettings() && svc2.getUpscaler() == evo::Upscaler::Auto, "AUTO upscaling round-trip");
-    TEST_ASSERT(svc2.getAiNetwork() == evo::AiNetwork::Standard, "AiNetwork round-trip mismatch");
+    TEST_ASSERT(svc2.getAiNetwork() == evo::AiNetwork::MaximumPlus, "AiNetwork round-trip mismatch");
     TEST_ASSERT(svc2.isAiRestoreEnabled(), "AiRestore round-trip mismatch (line 48)");
     TEST_ASSERT(svc2.getRefreshRateMode() == evo::RefreshRateMode::Always, "RefreshRateMode round-trip mismatch");
     TEST_ASSERT(svc2.getHdrOutputMode() == evo::HdrOutputMode::Off, "HdrOutputMode round-trip mismatch");

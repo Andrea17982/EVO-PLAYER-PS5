@@ -2273,8 +2273,11 @@ int Application::run() {
                     if (upscaler == Upscaler::Auto)
                         upscaler = m_playbackController ? m_playbackController->getAutoUpscaler() : Upscaler::Sharp;
                     evo_agc_upscale_set_mode(static_cast<int>(upscaler));
-                    evo_agc_upscale_set_network(static_cast<int>(m_settingsService->getAiNetwork()));
-                    evo_agc_upscale_set_restore(m_settingsService->isAiRestoreEnabled() ? 1 : 0);
+                    /* MAXIMUM+ is the Maximum network with Restore forced on. */
+                    const AiNetwork net = m_settingsService->getAiNetwork();
+                    const bool plus = (net == AiNetwork::MaximumPlus);
+                    evo_agc_upscale_set_network(static_cast<int>(plus ? AiNetwork::Maximum : net));
+                    evo_agc_upscale_set_restore((plus || m_settingsService->isAiRestoreEnabled()) ? 1 : 0);
                 }
                 const int up_capped = evo_agc_upscale_take_downgrade();
                 if (up_capped >= 0)
