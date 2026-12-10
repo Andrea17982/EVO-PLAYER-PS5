@@ -507,6 +507,7 @@ int main(int argc, char **argv)
         for (int i = 0; i < 8; ++i)
             bp.rows[i].is_focused = 0;
         bp.cursor_index = -1;
+        bp.footer_triangle_label = nullptr;
         bp.sidebar_focused = bp.filter_focused = 0;
         bp.action_menu_open = bp.transfer_modal_open = 0;
         bp.server_setup_busy = bp.server_setup_error = 0;
@@ -873,6 +874,13 @@ int main(int argc, char **argv)
          }},
         {"browser_transfer", 2, [&] { clear_focus(); bp.rows[3].is_focused = 1; bp.cursor_index = 3;
                                        bp.transfer_modal_open = 1; }},
+        {"browser_favorite_folder", 2, [&] {
+             clear_focus(); bp.rows[7].is_focused = 1; bp.cursor_index = 7;
+             bp.ins_name = bp.rows[7].name; bp.ins_kind = "Folder";
+             bp.status_res = bp.status_vcodec = bp.status_acodec = nullptr;
+             bp.status_duration = bp.status_size = nullptr;
+             bp.footer_triangle_label = "ADD FAVORITE";
+        }},
         {"browser_network", 2, [&] {
              /* #226: server cards with Online / Checking / Offline chips */
              clear_focus();
