@@ -70,6 +70,15 @@ const char* SettingsService::getMotionSmoothingName(MotionSmoothing smoothing) c
     }
 }
 
+const char* SettingsService::getDebandName(Deband mode) const {
+    switch (mode) {
+        case Deband::Low:  return "LOW";
+        case Deband::High: return "HIGH";
+        case Deband::Off:
+        default:           return "OFF";
+    }
+}
+
 const char* SettingsService::getDeepBlacksName(DeepBlacks mode) const {
     switch (mode) {
         case DeepBlacks::Low:  return "LOW";
@@ -323,7 +332,7 @@ bool SettingsService::saveSettings() {
     }
 
     std::fprintf(file,
-        "%d\n%d\n%d\n%d\n%d\n%d\n%s\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n",
+        "%d\n%d\n%d\n%d\n%d\n%d\n%s\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n",
         0, // legacy dummy profile
         m_resumePlaybackEnabled ? 1 : 0,
         static_cast<int>(m_defaultViewMode),
@@ -376,7 +385,8 @@ bool SettingsService::saveSettings() {
         m_homeHero ? 1 : 0,                  // line 50
         m_homeRecent ? 1 : 0,                // line 51
         m_homeShortcut[0],                   // line 52
-        m_homeShortcut[1]                    // line 53
+        m_homeShortcut[1],                    // line 53
+        static_cast<int>(m_deband)           // line 54 (experimental: debanding)
     );
 
     if (std::fclose(file) != 0)
@@ -446,8 +456,10 @@ bool SettingsService::loadSettings() {
     int rawShortcut1 = kShortcutProviders;
     int rawShortcut2 = kShortcutAbout;
 
+    int rawDeband = 0;
+
     int readCount = std::fscanf(file,
-        "%d\n%d\n%d\n%d\n%d\n%d\n%127[^\n]\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d",
+        "%d\n%d\n%d\n%d\n%d\n%d\n%127[^\n]\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d",
         &rawProfile,
         &rawResume,
         &rawViewMode,
@@ -500,7 +512,8 @@ bool SettingsService::loadSettings() {
         &rawHomeHero,
         &rawHomeRecent,
         &rawShortcut1,
-        &rawShortcut2
+        &rawShortcut2,
+        &rawDeband
     );
 
     std::fclose(file);
@@ -619,6 +632,7 @@ bool SettingsService::loadSettings() {
     m_homeRecent = (rawHomeRecent != 0);
     setHomeShortcut(0, rawShortcut1);
     setHomeShortcut(1, rawShortcut2);
+    if (readCount >= 54 && rawDeband >= 0 && rawDeband <= 2) m_deband = static_cast<Deband>(rawDeband);
 
     /* #233: Deep Blacks, Motion Smoothing and Match Video Rate moved to
      * Experimental, where everything starts off. A file from before that

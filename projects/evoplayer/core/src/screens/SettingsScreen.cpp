@@ -109,6 +109,7 @@ enum class SettingKey : int {
     MotionSmoothing,
     MatchVideoRate,
     DeepBlacks,
+    Deband,
     WebBrowser,
 };
 
@@ -153,6 +154,8 @@ const PreviewSpec kPreviews[] = {
      "Hardware decoding is smoother and cooler. Software is for odd formats."},
     {SettingKey::Upscaling, EVO_RMLUI_PREVIEW_UPSCALING,
      "Auto picks AI for recognized anime and Sharp for other videos."},
+    {SettingKey::Deband, EVO_RMLUI_PREVIEW_INFO,
+     "Smooths the steps low-bitrate streams leave in skies, fog and dark gradients, keeping edges sharp. Low is gentle; High also catches wider bands but can soften faint texture."},
     {SettingKey::DeepBlacks, EVO_RMLUI_PREVIEW_DEEP_BLACKS,
      "Dark scenes look deeper instead of washed out. Best on OLED and HDR screens."},
     {SettingKey::AiNetwork, EVO_RMLUI_PREVIEW_AI_NETWORK,
@@ -275,7 +278,7 @@ const SettingKey kSystemKeys[] = {
  */
 const SettingKey kExperimentalKeys[] = {
     SettingKey::MotionSmoothing, SettingKey::MatchVideoRate, SettingKey::DeepBlacks,
-    SettingKey::WebBrowser,
+    SettingKey::Deband, SettingKey::WebBrowser,
 };
 
 struct SectionSpec {
@@ -421,6 +424,13 @@ SettingDef makeDef(SettingKey key, ISettingsService* settings) {
                      "../icons/icon_moon.png", 3, static_cast<int>(settings->getDeepBlacks()));
         for (int i = 0; i < 3; ++i)
             d.opt_label[i] = settings->getDeepBlacksName(static_cast<DeepBlacks>(i));
+        break;
+
+    case SettingKey::Deband:
+        d = valueDef(key, "DEBANDING", "SMOOTHS BANDING IN SKIES AND DARK GRADIENTS",
+                     "../icons/icon_sparkles.png", 3, static_cast<int>(settings->getDeband()));
+        for (int i = 0; i < 3; ++i)
+            d.opt_label[i] = settings->getDebandName(static_cast<Deband>(i));
         break;
 
     case SettingKey::AiNetwork:
@@ -1113,6 +1123,7 @@ void applyOption(SettingKey key, int opt) {
     case SettingKey::Upscaling:      st->setUpscaler(static_cast<Upscaler>(opt)); break;
     case SettingKey::AiNetwork:      st->setAiNetwork(static_cast<AiNetwork>(opt)); break;
     case SettingKey::DeepBlacks:     st->setDeepBlacks(static_cast<DeepBlacks>(opt)); break;
+    case SettingKey::Deband:         st->setDeband(static_cast<Deband>(opt)); break;
     case SettingKey::MotionSmoothing: st->setMotionSmoothing(static_cast<MotionSmoothing>(opt)); break;
     case SettingKey::HdrOutput:      st->setHdrOutputMode(static_cast<HdrOutputMode>(opt)); break;
     case SettingKey::HdrPeak:        st->setHdrPeak(static_cast<HdrPeak>(opt)); break;

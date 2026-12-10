@@ -137,6 +137,13 @@ threads, frame threading for HEVC and slice threading for H.264.
   scanout). Without it a 10-bit SDR encode, a tone-mapped sky or the Deep
   Blacks toe showed steps. Exact black and white are not touched. Not yet
   checked on a console.
+- **Debanding (experimental)**: Settings -> Experimental -> DEBANDING runs a
+  flash3kyuu-style filter on every plane lookup of the YUV->RGB pass (`DEBAND`
+  in `tools/gen_video_pipes.py`): four taps on a cross at a random radius,
+  averaged, taken only where the pixel is within a small threshold of that
+  average. Low is one pass (radius 16 px), High two. Off costs one branch.
+  Line 54 of the settings file. Not yet checked on a console, GPU cost not
+  measured.
 - **8-bit SDR above 576 lines uses BT.709** (`video_yuv_nv12_709`,
   `video_yuv_planar_709`); BT.601 is kept for SD. An untagged HD stream is read as
   BT.709, the rule every player follows.
