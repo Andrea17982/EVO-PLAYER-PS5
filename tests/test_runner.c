@@ -33,6 +33,7 @@
 #include "pp_playback.h"
 #include "pp_video_geometry.h"
 #include "evo_hevc_au.h"
+#include "evo_subtitle_sidecar.h"
 #include "evo_audio_gain.h"
 #include "evo_langpref.h"
 #include "evo_stremio_account.h"
@@ -971,6 +972,18 @@ static void test_hevc_base_layer(void)
     TEST_PASS();
 }
 
+static void test_subtitle_sidecar_names(void)
+{
+    TEST_START("External SRT filenames match the exact movie stem");
+    const char *plain = evo_srt_sidecar_suffix("Movie.SrT", "Movie");
+    const char *preferred = evo_srt_sidecar_suffix("Movie.it.2.srt", "Movie");
+    TEST_ASSERT(plain && strcmp(plain, ".SrT") == 0, "exact SRT accepted with mixed extension case");
+    TEST_ASSERT(preferred && strcmp(preferred, ".it.2.srt") == 0, "language and numbered variants accepted");
+    TEST_ASSERT(!evo_srt_sidecar_suffix("Movie2.it.srt", "Movie"), "sequel must not match");
+    TEST_ASSERT(!evo_srt_sidecar_suffix("Movie.srt.bak", "Movie"), "extension must be final");
+    TEST_PASS();
+}
+
 /* ==========================================================================
  * IPTV #180: a broken entry is skipped, the rest of the playlist loads
  * ========================================================================== */
@@ -1533,6 +1546,7 @@ int main(void)
     test_iptv_broken_playlist();
     test_anamorphic_geometry();
     test_hevc_base_layer();
+    test_subtitle_sidecar_names();
     test_xtream_scan_list();
     test_xtream_scan_huge_vod();
     test_frame_interpolation();
