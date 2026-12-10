@@ -9,6 +9,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: regen-agc-pipes
+  cancel-in-progress: true
 jobs:
   regen:
     runs-on: ubuntu-24.04
@@ -80,7 +83,10 @@ jobs:
             python3 tools/gen_video_pipes.py
             python3 tools/build_agc_pipes.py --amdllpc /opt/amdllpc-bin/amdllpc \
               --readelf llvm-readelf-18 --objcopy llvm-objcopy-18 | tail -3
-            git add projects/evoplayer/shaders/agc
+            # Only the video pipelines belong to these branches; anything else
+            # the compiler touched is toolchain noise (see the main check above).
+            git add projects/evoplayer/shaders/agc/video_yuv_*
+            git checkout -q -- . && git clean -fdq
             if ! git diff --cached --quiet; then
               git diff --cached --stat | tail -3
               git commit -q -m "chore(shaders): regenerate the video pipelines with amdllpc (gfx1013)"
