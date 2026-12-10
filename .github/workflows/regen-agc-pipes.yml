@@ -1,0 +1,89 @@
+# Scratch workflow for Andrea's fork only - NOT part of any pull request.
+# Builds amdllpc (AMDVLK v-2025.Q2.1 + the repo's gfx1013 patch, as
+# Dockerfile.amdllpc does) and regenerates the video pipelines on each branch
+# listed in .github/regen-branches.txt, committing the compiled headers.
+name: regen-agc-pipes
+on:
+  push:
+    branches: [tools/regen-agc-pipes]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  regen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Cache amdllpc
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/amdllpc-bin
+          key: amdllpc-v-2025.Q2.1-gfx1013-${{ hashFiles('tools/patches/llpc-add-gfx1013.py') }}
+      - name: Build amdllpc
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git cmake ninja-build build-essential \
+            python3 python3-yaml pkg-config curl ca-certificates libssl-dev zlib1g-dev \
+            g++-multilib gcc-multilib python3-jinja2 python3-ruamel.yaml libwayland-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev libxext-dev libxcb-dri3-dev libxcb-dri2-0-dev \
+            libxcb-present-dev libxcb-randr0-dev libxcb-sync-dev libxcb-shm0-dev libxcb-glx0-dev \
+            libxcb-xfixes0-dev libxshmfence-dev libxrandr-dev libdrm-dev x11proto-dri2-dev
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /tmp/repo
+          chmod +x /tmp/repo
+          git config --global user.email build@evoplayer.local
+          git config --global user.name "EVO build"
+          git config --global color.ui false
+          sudo mkdir -p /opt/amdllpc && sudo chown $USER /opt/amdllpc && cd /opt/amdllpc
+          /tmp/repo init -u https://github.com/GPUOpen-Drivers/AMDVLK.git -b refs/tags/v-2025.Q2.1 -m build_with_tools.xml --depth=1
+          /tmp/repo sync -j8 -c --no-tags --no-clone-bundle
+          python3 "$GITHUB_WORKSPACE/tools/patches/llpc-add-gfx1013.py" drivers/llpc/lgc/state/TargetInfo.cpp
+          grep -q gfx1013 drivers/llpc/lgc/state/TargetInfo.cpp
+          curl -fsSL -o /tmp/dxc.tar.gz https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2607/linux_dxc_2026_07_29.x86_x64.tar.gz
+          sudo mkdir -p /opt/dxc && sudo tar -xzf /tmp/dxc.tar.gz -C /opt/dxc
+          sudo find /opt/dxc -name dxc -type f -exec chmod +x {} \;
+          sudo find /opt/dxc -name "libdxcompiler.so*" -exec install -m 0755 {} /usr/local/lib/ \;
+          sudo ldconfig
+          sudo ln -sf "$(find /opt/dxc -name dxc -type f -perm -u+x | head -1)" /usr/local/bin/dxc
+          cmake -G Ninja -S drivers/xgl -B build -DCMAKE_BUILD_TYPE=Release -DVKI_BUILD_TOOLS=ON \
+            -DVKI_RAY_TRACING=OFF -DLLPC_RAY_TRACING=OFF -DLLVM_PARALLEL_COMPILE_JOBS=4 -DLLVM_PARALLEL_LINK_JOBS=1
+          cmake --build build --target amdllpc -j4
+          sudo mkdir -p /opt/amdllpc-bin && sudo chown $USER /opt/amdllpc-bin
+          find build -name amdllpc -type f -perm -u+x -exec install -m 0755 {} /opt/amdllpc-bin/amdllpc \;
+          find . -name "libspvgen*.so" -exec install -m 0755 {} /opt/amdllpc-bin/ \;
+          ls -la /opt/amdllpc-bin
+      - name: Regenerate pipelines on each branch
+        run: |
+          set -eux
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends llvm-18 python3-yaml
+          sudo install -m 0755 /opt/amdllpc-bin/libspvgen*.so /usr/local/lib/ 2>/dev/null || true
+          sudo ldconfig
+          /opt/amdllpc-bin/amdllpc --version || true
+          git config user.name "Andrea17982"
+          git config user.email "77499432+Andrea17982@users.noreply.github.com"
+          cp .github/regen-branches.txt /tmp/branches.txt
+          # Reproducibility check on main first: regenerating unchanged sources
+          # must give back the committed headers byte for byte.
+          git checkout -q origin/main
+          python3 tools/build_agc_pipes.py --amdllpc /opt/amdllpc-bin/amdllpc \
+            --readelf llvm-readelf-18 --objcopy llvm-objcopy-18 > /tmp/main_build.log
+          echo "headers that differ on unchanged main:"; git status --short | tee /tmp/main_diff.txt
+          git checkout -q -- . && git clean -fdq
+          while read -r br; do
+            [ -z "$br" ] && continue
+            git checkout -q -B "$br" "origin/$br"
+            python3 tools/gen_video_pipes.py
+            python3 tools/build_agc_pipes.py --amdllpc /opt/amdllpc-bin/amdllpc \
+              --readelf llvm-readelf-18 --objcopy llvm-objcopy-18 | tail -3
+            git add projects/evoplayer/shaders/agc
+            if ! git diff --cached --quiet; then
+              git diff --cached --stat | tail -3
+              git commit -q -m "chore(shaders): regenerate the video pipelines with amdllpc (gfx1013)"
+              git push origin "$br"
+            fi
+          done < /tmp/branches.txt
