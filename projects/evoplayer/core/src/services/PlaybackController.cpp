@@ -773,7 +773,6 @@ void PlaybackController::stopPlayback() {
     m_source = PlaybackSource{};
     m_lastProgressReportMs = 0;
     m_autoUpscaler.store(Upscaler::Sharp, std::memory_order_relaxed);
-    m_lastProgressReport = 0.0;
 
     video_decode_ready = 0;
     video_decode_done = 0;
