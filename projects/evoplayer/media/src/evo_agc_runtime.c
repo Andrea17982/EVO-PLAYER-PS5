@@ -4205,6 +4205,8 @@ void evo_agc_deband_set_mode(int mode)
 {
     if (mode < EVO_AGC_DEBAND_OFF || mode > EVO_AGC_DEBAND_HIGH)
         mode = EVO_AGC_DEBAND_OFF;
+    if (g_deband_mode != mode)
+        g_agc_dev.up.net_valid = 0;
     g_deband_mode = mode;
 }
 
