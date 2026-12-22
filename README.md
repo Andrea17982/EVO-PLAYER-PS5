@@ -1,8 +1,6 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-dark.svg">
-    <img src="docs/readme/title.svg" width="880" alt="EVO Player">
-  </picture>
+  <img src="projects/evoplayer/sce_sys/icon0.png" width="100" alt="EVO">
+  <h1>EVO Player</h1>
   <p><a href="https://github.com/sainsaji/EVO-PLAYER-PS5/releases/latest">Upstream releases</a> · <a href="https://github.com/sainsaji/EVO-PLAYER-PS5/wiki">Wiki</a> · <a href="docs/build/building.md">Build</a> · <a href="README.it.md">Italiano</a></p>
 </div>
 
@@ -14,6 +12,16 @@ This is my fork of [EVO Player](https://github.com/sainsaji/EVO-PLAYER-PS5). I u
 
 <sub>PS5 capture · <i>Tears of Steel</i> © <a href="https://mango.blender.org/">Blender Foundation</a> · CC BY 3.0</sub>
 
-Requires a jailbroken PS5 on firmware 13.60 or earlier with ShadowMountPlus. For installation and updates, use the original project linked above.
+## From the sofa
 
-[Features and credits](UPSTREAM.md) · [Contributing](CONTRIBUTING.md) · [GPL-3.0-or-later](COPYRIGHT.md)
+Open a folder on a USB drive or pick an episode from Jellyfin. If you stopped halfway through, choose **Continue** to pick up where you left off or **Restart** to play from the beginning.
+
+Press **✕** to pause, hold the directional pad to scrub through a long scene and press **Options** for playback settings. The [subtitle picker](docs/images/picker.png) lets you adjust timing or display two subtitle tracks together.
+
+## About this fork
+
+I’ve worked on audio delay controls, network server names and flicker in dark scenes with VRR. See the [upstream changelog](UPSTREAM.md) for the full list of contributors and changes.
+
+EVO requires a jailbroken PS5 on firmware 13.60 or earlier with ShadowMountPlus. For releases and updates use [the original project](https://github.com/sainsaji/EVO-PLAYER-PS5).
+
+[Contributing](CONTRIBUTING.md) · [Credits and license](COPYRIGHT.md) · GPL-3.0-or-later
